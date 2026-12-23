@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reporte de accidentes</title>
+<meta name="claude:search" content="Formulario para llenar un reporte de accidentes de trabajo. Se capturan la fecha, hora y área del accidente y los datos del empleado. Con la plantilla de personal guardada se genera el formato de investigación en Excel.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f2;--card:#fff;--ink:#17202a;--mut:#56616d;--line:#b9c1c9;--accent:#f2c200;--err:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--card:#1e242b;--ink:#eef1f4;--mut:#a7b1bb;--line:#47515c;--err:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181d;--card:#1e242b;--ink:#eef1f4;--mut:#a7b1bb;--line:#47515c;--err:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+header{border-top:12px solid;border-image:repeating-linear-gradient(135deg,#f2c200 0 14px,#17202a 14px 28px) 12;padding-top:14px}
+h1{margin:0 0 4px;font-size:1.9rem;line-height:1.15}
+p{margin:0;color:var(--mut)}
+fieldset{border:0;background:var(--card);margin:18px 0 0;padding:16px;border-radius:6px;min-width:0;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+legend{float:left;grid-column:1/-1;font-weight:700;font-size:1.2rem;padding:0}
+label{display:grid;gap:4px;font-weight:500;min-width:0}
+.full{grid-column:1/-1}
+input{width:100%;min-width:0;min-height:48px;padding:8px 10px;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:4px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select{min-height:48px;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:4px}
+.hora{display:flex;gap:6px;align-items:center}.hora select{flex:1}
+input[readonly]{border-style:dashed}
+.mal,.decl{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-bottom:1.5px solid var(--line);padding-bottom:16px;margin-bottom:14px}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:8px 10px;resize:vertical}
+textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input.mal{border-color:var(--err)}
+.acc{display:flex;gap:10px;margin-top:18px}
+button{min-height:52px;padding:0 18px;font:700 1rem Barlow,system-ui,sans-serif;border-radius:4px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+button[type=submit]{flex:1;background:var(--accent);border-color:var(--accent);color:#17202a}
+#msg{margin-top:12px;font-weight:500;color:var(--ink)}
+#msg.mal{color:var(--err)}
+@media (max-width:420px){label{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Reporte de accidentes</h1>
+<p>Captura el accidente y descarga el reporte. La plantilla y el formato se cargan una sola vez.</p>
+</header>
+<form id="f" novalidate>
+<fieldset>
+<legend>Datos del accidente</legend>
+<label>Fecha del accidente<input type="date" name="fecha"></label>
+<label>Hora<span class="hora"><select name="hh" aria-label="Hora"></select>:<select name="mm" aria-label="Minutos"></select><select name="ap" aria-label="AM o PM"><option>AM</option><option>PM</option></select></span></label>
+<label>Turno<select name="turno"><option value="">--</option><option>Matutino</option><option>Vespertino</option><option>Nocturno</option><option>Mixto</option></select></label>
+<label class="full">Área o lugar del accidente<input name="lugar"></label>
+</fieldset>
+<fieldset>
+<legend>Datos del empleado</legend>
+<label class="full">Número de empleado<input name="numero" inputmode="numeric" autocomplete="off"></label>
+<label class="full">Nombre<input name="nombre" readonly></label>
+<label>Área<input name="area" readonly></label>
+<label>Puesto<input name="puesto" readonly></label>
+<label>Sexo<select name="sexo"><option value="">--</option><option>HOMBRE</option><option>MUJER</option></select></label>
+<label class="full">Fecha de ingreso a la empresa<input type="date" name="ingEmpresa"></label>
+<label class="full">Fecha de ingreso al puesto<input type="date" name="ingPuesto"></label>
+</fieldset>
+<fieldset>
+<legend>Declaración de los hechos del accidente</legend>
+<p class="full">Pendiente: se guarda en este dispositivo y todavía no pasa al Excel.</p>
+<div id="decls" class="full"></div>
+<button type="button" id="otra" class="full">Agregar declaración</button>
+</fieldset>
+<template id="tpl"><div class="decl">
+<label>Número de empleado<input data-k="numero" inputmode="numeric"></label>
+<label>Fecha de la declaración<input type="date" data-k="fecha"></label>
+<label class="full">Nombre<input data-k="nombre"></label>
+<label>Área<input data-k="area"></label>
+<label>Puesto<input data-k="puesto"></label>
+<label class="full">Declaración<textarea data-k="texto" rows="4"></textarea></label>
+<button type="button" class="full">Quitar declaración</button>
+</div></template>
+<fieldset>
+<legend>Descripción del accidente</legend>
+<label class="full">Actividad que estaba realizando<textarea name="actividad" rows="2"></textarea></label>
+<label class="full">¿Qué sucedió?<textarea name="que" rows="2"></textarea></label>
+<label class="full">¿Cuándo sucedió?<textarea name="cuando" rows="2"></textarea></label>
+<label class="full">¿Dónde sucedió?<textarea name="donde" rows="2"></textarea></label>
+<label class="full">¿Cómo sucedió?<textarea name="como" rows="2"></textarea></label>
+<label class="full">¿Por qué sucedió?<textarea name="porque" rows="2"></textarea></label>
+<label class="full">Acciones inmediatas de atención al lesionado<textarea name="atencion" rows="3"></textarea></label>
+</fieldset>
+<fieldset>
+<legend>Naturaleza de la lesión</legend>
+<label class="full">Tipo de riesgo<select name="riesgo"></select></label>
+<label class="full">Tipo de lesión<select name="lesion"></select></label>
+<label class="full">Parte del cuerpo afectada<select name="parte"></select></label>
+<label class="full">Consecuencias, diagnóstico médico<textarea name="diagnostico" rows="3"></textarea></label>
+<label class="full">Agente que provocó la lesión<select name="agente"><option value="">Selecciona una opción</option><option value="A63">Maquinaria o equipo</option><option value="D63">Herramienta o utensilio</option><option value="H63">Materiales o sustancias</option><option value="K63">Medio Ambiente</option><option value="M63">Instalaciones</option></select></label>
+<label class="full">Nombre del agente<input name="agenteNombre"></label>
+</fieldset>
+<fieldset>
+<legend>Datos de la investigación</legend>
+<label class="full">Fecha de reporte<input type="date" name="fechaReporte"></label>
+<label>Edad<input type="number" name="edad" min="15" max="90"></label>
+<label>Tipo de incapacidad<select name="incapacidad"><option value="">--</option><option>Interna</option><option>IMSS</option></select></label>
+<label class="full">Nombre del supervisor o jefe inmediato<input name="supervisor"></label>
+<label>¿Actividad de acuerdo a su puesto?<select name="acorde"><option value="">--</option><option>SI</option><option>NO</option></select></label>
+<label>Horas trabajadas en el turno<input name="horas"></label>
+<label>Tipo de jornada<select name="jornada"><option value="">--</option><option>Completa</option><option>Parcial</option></select></label>
+<label>¿Estaba en tiempo extra?<select name="extra"><option value="">--</option><option>SI</option><option>NO</option></select></label>
+<label>¿Se recreó la escena por fotografía?<select name="foto"><option value="">--</option><option>SI</option><option>NO</option></select></label>
+<label class="full">Documentos con los que cuenta el colaborador<textarea name="documentos" rows="3"></textarea></label>
+<label class="full">Testigos (salen de las declaraciones)<textarea name="testigos" rows="2" readonly></textarea></label>
+</fieldset>
+<details style="margin-top:18px" id="arch"><summary>Plantilla y formato (cárgalos la primera vez)</summary><p>Se guardan solo en este dispositivo.</p>
+<p>Plantilla de personal</p><input type="file" id="pla" accept=".xlsx" aria-label="Plantilla de personal">
+<p>Formato de investigación</p><input type="file" id="fmt" accept=".xlsx" aria-label="Formato de investigación"></details>
+<div class="acc"><button type="submit">Descargar reporte</button></div>
+<p id="msg" role="status"></p>
+</form>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+//CORE
+const serial=(y,m,d)=>(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5;
+const unir=d=>['que','cuando','donde','como','porque'].map(k=>d[k].trim()).filter(Boolean).map(t=>t[0].toUpperCase()+t.slice(1)+(/[.!?]$/.test(t)?'':'.')).join(' ');
+const turnoDe=(hh,mm,ap)=>{const t=(hh%12+(ap==='PM'?12:0))*60+mm;return t>=360&&t<840?'Matutino':t>=840&&t<1290?'Vespertino':'Nocturno'};
+async function llenar(buf,d){
+ const z=await JSZip.loadAsync(buf),P=new DOMParser(),S=new XMLSerializer();
+ const xml=async p=>P.parseFromString(await z.file(p).async('string'),'application/xml');
+ const els=(n,t)=>Array.from(n.getElementsByTagName(t));
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+ const ruta=n=>{const s=els(wb,'sheet').find(x=>x.getAttribute('name')===n);if(!s)throw Error('El formato no tiene la hoja "'+n+'".');
+  const t=els(rels,'Relationship').find(x=>x.getAttribute('Id')===s.getAttribute('r:id')).getAttribute('Target');return t[0]==='/'?t.slice(1):'xl/'+t};
+ const pr=ruta('Reporte de Inv. de Accidente'),B=await xml(pr);
+ const col=r=>[...r.replace(/[0-9]/g,'')].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
+ const nuevo=(doc,t)=>doc.createElementNS(doc.documentElement.namespaceURI,t);
+ function celda(doc,ref){
+  const n=ref.replace(/[A-Z]/g,'');let row=els(doc,'row').find(r=>r.getAttribute('r')===n);
+  if(!row){row=nuevo(doc,'row');row.setAttribute('r',n);const sd=els(doc,'sheetData')[0];sd.insertBefore(row,els(sd,'row').find(r=>+r.getAttribute('r')>+n)||null)}
+  let c=els(row,'c').find(c=>c.getAttribute('r')===ref);
+  if(!c){c=nuevo(doc,'c');c.setAttribute('r',ref);row.insertBefore(c,els(row,'c').find(x=>col(x.getAttribute('r'))>col(ref))||null)}
+  return c}
+ function poner(doc,ref,v){
+  const c=celda(doc,ref);while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute('t');
+  if(v===null)return c;
+  if(typeof v==='number'){const e=nuevo(doc,'v');e.textContent=v;c.appendChild(e)}
+  else{c.setAttribute('t','inlineStr');const is=nuevo(doc,'is'),t=nuevo(doc,'t');t.textContent=v;is.appendChild(t);c.appendChild(is)}
+  return c}
+ const[y,m,dd]=d.fecha.split('-').map(Number);
+ const dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+ const datos={A19:d.nombre,E19:d.puesto,K19:d.area,K21:serial(y,m,dd),M21:((+d.hh%12+(d.ap==='PM'?12:0))*60+ +d.mm)/1440,A23:+d.numero,E23:dias[new Date(y,m-1,dd).getDay()],K23:d.lugar,D25:d.sexo,K25:d.fi,A28:d.fie,F25:d.turno,H34:d.actividad.trim(),A37:unir(d),G52:d.atencion.trim(),B56:d.riesgo,F56:d.lesion,L56:d.parte,A59:d.diagnostico.trim(),[d.agente]:d.agenteNombre.trim(),A25:+d.edad,A21:d.supervisor.trim(),[d.incapacidad==='IMSS'?'G12':'A12']:'X',[d.acorde==='SI'?'G28':'I28']:'X',J27:d.horas.trim(),[d.jornada==='Parcial'?'M28':'K28']:'X',N28:d.extra,Q30:d.foto,K32:d.testigos,A31:d.documentos.trim().replace(/\s*\n+\s*/g,', '),B119:d.supervisor.trim(),H120:d.nombre,O14:serial(...d.fechaReporte.split('-').map(Number))};
+ for(const k in datos)poner(B,k,datos[k]);
+ const st=await xml('xl/styles.xml'),xfs=els(st,'cellXfs')[0];
+ for(const r of['H34','A37','G52','B56','F56','L56','A59',d.agente,'K32','A21','A31']){const c=celda(B,r),x=els(xfs,'xf')[+c.getAttribute('s')||0].cloneNode(true);
+  let al=els(x,'alignment')[0];if(!al){al=nuevo(st,'alignment');x.insertBefore(al,x.firstChild)}
+  al.setAttribute('wrapText','1');x.setAttribute('applyAlignment','1');xfs.appendChild(x);
+  const i=els(xfs,'xf').length-1;xfs.setAttribute('count',i+1);c.setAttribute('s',i)}
+ z.file('xl/styles.xml',S.serializeToString(st));
+ z.file(pr,S.serializeToString(B));
+ return z;
+}
+//UI
+const f=document.getElementById('f'),msg=document.getElementById('msg');
+const decir=(t,mal)=>{msg.textContent=t;msg.className=mal?'mal':''};
+for(const[n,max]of[['hh',12],['mm',60]]){f[n].add(new Option('--',''));const a=n==='hh'?1:0;for(let i=a;i<max+a;i++){const v=String(i).padStart(2,'0');f[n].add(new Option(v,v))}}
+const BASE={};let FORMATO=null;
+const deB64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+try{const b=localStorage.getItem('acc_formato');if(b)FORMATO=deB64(b)}catch(e){}
+const mapa=o=>new Map(Object.entries(o).map(([n,[nombre,area,puesto,fi,fie,sexo]])=>[n,{nombre,area,puesto,fi,fie,sexo}]));
+function listas(){const hoja=XLSX.read(FORMATO,{sheets:['Riesgos']}).Sheets.Riesgos;if(!hoja)throw 0;
+for(const[n,c]of[['riesgo','B'],['lesion','F'],['parte','L']]){const s=document.querySelector('select[name='+n+']');s.length=0;s.add(new Option('Selecciona una opción',''));for(let i=2;i<=29;i++){const v=String((hoja[c+i]||{}).v||'').trim();if(v)s.add(new Option(v,v))}}}
+if(FORMATO)listas();
+let guardada=null;try{guardada=JSON.parse(localStorage.getItem('acc_plantilla'))}catch(e){}
+let gente=mapa(guardada||BASE),extra={},descargas=null;
+if(window.claude&&claude.use)claude.use('downloads').then(x=>descargas=x);
+const aFecha=v=>{if(typeof v==='number')return v;const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v||'').trim());return m?serial(+m[3],+m[2],+m[1]):''};
+const aSerial=v=>serial(...v.split('-').map(Number));
+const aISO=n=>n?new Date((n-25569)*864e5).toISOString().slice(0,10):'';
+function buscar(){
+ const p=gente&&gente.get(f.numero.value.trim());
+ for(const k of['nombre','area','puesto'])f[k].value=p?p[k]:'';
+ extra=p||{};
+ f.sexo.value=extra.sexo||'';
+ f.ingEmpresa.value=aISO(p&&p.fi);f.ingPuesto.value=aISO(p&&p.fie);
+ if(f.numero.value.trim()&&!p)decir('Ese número no está en la plantilla.',true);
+ else decir('');
+}
+document.getElementById('pla').addEventListener('change',async e=>{
+ const a=e.target.files[0];if(!a)return;decir('Leyendo plantilla…');
+ try{
+  const wb=XLSX.read(await a.arrayBuffer(),{sheets:['PLANTILLA']}),h=wb.Sheets.PLANTILLA;
+  const filas=XLSX.utils.sheet_to_json(h,{header:1,defval:''});
+  const t=filas[0].map(x=>String(x).trim().toUpperCase()),i=n=>t.indexOf(n);
+  const c={n:i('NUMERO'),nom:i('NOMBRE'),area:i('AREA'),pue:i('PUESTO OPERATIVO'),fi:i('FI'),fie:i('FI EFECTIVA'),sex:i('SEXO')};
+  if(c.n<0||c.nom<0||c.area<0||c.pue<0)throw 0;
+  const nuevo=Object.fromEntries(filas.slice(1).filter(r=>r[c.n]).map(r=>[String(r[c.n]).trim(),[String(r[c.nom]).trim(),String(r[c.area]).trim(),String(r[c.pue]).trim(),aFecha(r[c.fi]),aFecha(r[c.fie]),r[c.sex]==='H'?'HOMBRE':r[c.sex]==='M'?'MUJER':'']]));
+  gente=mapa(nuevo);let ok=true;try{localStorage.setItem('acc_plantilla',JSON.stringify(nuevo))}catch(x){ok=false}
+  buscar();if(!msg.textContent)decir(ok?'Plantilla guardada: '+gente.size+' empleados.':'Plantilla cargada, pero este navegador no permitió guardarla.',!ok);
+ }catch(x){decir('No pude leer la plantilla. Revisa que tenga la hoja PLANTILLA con NUMERO, NOMBRE, AREA y PUESTO OPERATIVO.',true)}
+});
+for(const n of['hh','mm','ap'])f[n].addEventListener('change',()=>{f.turno.value=f.hh.value&&f.mm.value?turnoDe(+f.hh.value,+f.mm.value,f.ap.value):''});
+const caja=document.getElementById('decls'),campo=(d,k)=>d.querySelector('[data-k='+k+']');
+function testigos(){const n=f.numero.value.trim(),yo=f.nombre.value;
+ f.testigos.value=[...new Set([...caja.children].filter(d=>!n||campo(d,'numero').value.trim()!==n).map(d=>{const x=campo(d,'nombre').value.trim(),p=campo(d,'puesto').value.trim();return x&&x!==yo?x+(p?' - '+p:''):''}).filter(Boolean))].join('; ')}
+function guardarDecl(){try{localStorage.setItem('acc_declaraciones',JSON.stringify([...caja.children].map(d=>Object.fromEntries([...d.querySelectorAll('[data-k]')].map(c=>[c.dataset.k,c.value])))))}catch(e){decir('No se pudieron guardar las declaraciones en este dispositivo.',true)}}
+function agregar(v){const d=document.getElementById('tpl').content.firstElementChild.cloneNode(true);
+ for(const c of d.querySelectorAll('[data-k]'))c.value=(v&&v[c.dataset.k])||'';
+ d.addEventListener('input',e=>{if(e.target.dataset.k==='numero'){const p=gente.get(e.target.value.trim());for(const k of['nombre','area','puesto'])campo(d,k).value=p?p[k]:''}testigos();guardarDecl()});
+ const q=d.querySelector('button');q.onclick=()=>{if(q.textContent==='Quitar declaración'){q.textContent='Confirmar: quitar';return}d.remove();testigos();guardarDecl()};
+ caja.appendChild(d)}
+f.fechaReporte.value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let previas=[];try{previas=JSON.parse(localStorage.getItem('acc_declaraciones'))||[]}catch(e){}
+previas.forEach(agregar);
+document.getElementById('otra').onclick=()=>{const h=new Date();agregar({fecha:new Date(h-h.getTimezoneOffset()*6e4).toISOString().slice(0,10)})};
+f.numero.addEventListener('input',()=>setTimeout(testigos));
+function horas(){const ini={Matutino:360,Vespertino:840,Nocturno:1290}[f.turno.value];
+ if(ini===undefined||!f.hh.value||!f.mm.value){f.horas.value='';return}
+ const x=((f.hh.value%12+(f.ap.value==='PM'?12:0))*60+ +f.mm.value-ini+1440)%1440,m=x%60;
+ f.horas.value=Math.floor(x/60)+' horas'+(m?' '+m+' minutos':'')}
+for(const n of['hh','mm','ap','turno'])f[n].addEventListener('change',horas);
+f.numero.addEventListener('input',buscar);
+if(!FORMATO||!gente.size)document.getElementById('arch').open=true;
+document.getElementById('fmt').addEventListener('change',async e=>{const a=e.target.files[0];if(!a)return;
+ try{const u=new Uint8Array(await a.arrayBuffer()),antes=FORMATO;FORMATO=u;try{listas()}catch(x){FORMATO=antes;throw x}
+  let t='';for(const c of u)t+=String.fromCharCode(c);
+  try{localStorage.setItem('acc_formato',btoa(t));decir('Formato guardado en este dispositivo.')}catch(x){decir('Formato cargado, pero este navegador no permitió guardarlo.',true)}
+ }catch(x){decir('No pude leer el formato. Revisa que tenga la hoja Riesgos.',true)}});
+f.addEventListener('submit',async e=>{
+ e.preventDefault();testigos();
+ const req=['fecha','hh','mm','lugar','numero','nombre','ingEmpresa','ingPuesto','turno','sexo','actividad','que','cuando','donde','como','porque','atencion','riesgo','lesion','parte','diagnostico','agente','agenteNombre','edad','incapacidad','supervisor','acorde','horas','jornada','extra','foto','fechaReporte','documentos'].map(n=>f[n]);
+ const faltan=req.filter(c=>!c.value.trim());
+ f.querySelectorAll('.mal').forEach(x=>x.classList.remove('mal'));faltan.forEach(x=>x.classList.add('mal'));
+ if(faltan.length)return decir('Faltan los datos o archivos marcados en rojo.',true);
+ if(!FORMATO)return decir('Primero carga el formato de investigación.',true);
+ try{
+  decir('Generando…');const d={...extra,...Object.fromEntries(new FormData(f))};
+  d.fi=aSerial(d.ingEmpresa);d.fie=aSerial(d.ingPuesto);
+  const z=await llenar(FORMATO,d);
+  const data=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+  const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download='Reporte_accidente_'+d.numero+'_'+d.fecha+'.xlsx';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);
+  decir('Reporte generado.');
+ }catch(x){decir('No se pudo generar o descargar el reporte. '+(x&&x.message||''),true)}
+});
+</script>
+</body>
+</html>
